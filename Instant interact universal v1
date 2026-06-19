@@ -1,0 +1,43 @@
+-- Script en ServerScriptService
+-- Creado para Aaroncito - Interacción Instantánea y Sin Cooldown
+
+local Workspace = game:GetService("Workspace")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+-- Función que modifica el comportamiento del botón
+local function optimizarPrompt(prompt)
+    if prompt:IsA("ProximityPrompt") then
+        -- 1. Hace que la interacción sea instantánea (sin barra de carga)
+        prompt.HoldDuration = 0
+        
+        -- 2. Rompe el cooldown escuchando cuando alguien lo activa
+        prompt.Triggered:Connect(function(player)
+            -- Forzamos a que el prompt se apague y se encienda de inmediato.
+            -- Esto reinicia su estado interno en el motor de Roblox saltándose esperas.
+            prompt.Enabled = false
+            task.wait() -- Espera el mínimo tiempo posible (1 frame)
+            prompt.Enabled = true
+        end)
+    end
+end
+
+-- Aplicar a todos los prompts que ya existen en el mapa al iniciar
+for _, objeto in ipairs(Workspace:GetDescendants()) do
+    optimizarPrompt(objeto)
+end
+
+-- Aplicar automáticamente a cualquier prompt nuevo que aparezca después
+Workspace.DescendantAdded:Connect(function(objeto)
+    -- Le damos un mini respiro para asegurar que el objeto se cargó bien
+    task.defer(function()
+        optimizarPrompt(objeto)
+    end)
+end)
+
+-- También escuchamos al servicio global por si acaso
+ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+    -- Doble seguro para mantener el cooldown en cero
+    prompt.Enabled = false
+    task.wait()
+    prompt.Enabled = true
+end)
